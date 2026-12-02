@@ -1,45 +1,62 @@
 import { NextResponse } from "next/server";
 
 type Msg = { role: "user" | "assistant"; content: string };
+type Task = { text: string; dueDate: string | null; completed: boolean };
 
-function dummyReply(text: string, turn: number): string {
+function taskAdvice(tasks: Task[], today: string): string {
+  if (tasks.length === 0)
+    return "You have no tasks yet. Add one in the Tasks box with a due date, and I'll tell you what to do first.";
+
+  const pending = tasks
+    .filter((t) => !t.completed)
+    .sort((a, b) =>
+      a.dueDate && b.dueDate ? a.dueDate.localeCompare(b.dueDate) : a.dueDate ? -1 : b.dueDate ? 1 : 0
+    );
+
+  if (pending.length === 0) return "You finished all your tasks! Take a break, or add a new one.";
+
+  const first = pending[0];
+  let when = "";
+  if (first.dueDate) {
+    if (first.dueDate < today) when = " It is already overdue.";
+    else if (first.dueDate === today) when = " It is due today.";
+    else when = ` It is due on ${first.dueDate}.`;
+  }
+  const after = pending.length > 1 ? ` After that: "${pending[1].text}".` : "";
+  return `Your next task is "${first.text}".${when} Spend 25 minutes on only that, then take a 5 minute break.${after}`;
+}
+
+function dummyReply(text: string, turn: number, tasks: Task[], today: string): string {
   const t = text.toLowerCase();
 
+  if (/(emergency|danger|hurt|accident)/.test(t))
+    return "If you or someone else is in danger, contact your local emergency services right away. Tell me after you're safe and we'll work out what's next.";
   if (/\b(hi|hello|hey)\b/.test(t))
-    return "Hello! Tell me what's going on and I'll help you find your next step.";
-
+    return "Hello! Ask me what to do next and I'll check your tasks.";
   if (t.includes("who are you") || t.includes("your name"))
     return "I'm Verity. I help people work out what to do next.";
-
-  if (t.includes("first step") || t.includes("don't know") || t.includes("dont know"))
-    return "No problem. Tell me two things: 1) What is the situation? 2) What would a good result look like? Then I'll suggest one small step for today.";
-
-  if (/(school|exam|homework|study|class|assignment)/.test(t))
-    return "Next step: write down every task you have, then pick the one with the nearest deadline. Spend 25 minutes on only that task, then take a 5 minute break.";
-
-  if (/(job|work|career|interview|cv|resume)/.test(t))
-    return "Next step: write down the one job or role you want most. Then spend 20 minutes updating your CV for it, and tomorrow send one application.";
-
-  if (/(money|broke|budget|save|saving)/.test(t))
-    return "Next step: list what you earn and what you spend this month on one page. Once you can see it, circle the one expense you can cut first.";
-
-  if (/(sad|stress|stressed|anxious|tired|overwhelmed|angry)/.test(t))
-    return "That sounds hard. Next step: take 5 minutes to breathe and drink some water. Then tell one person you trust how you feel. If it keeps getting worse, talk to a counselor or a doctor.";
-
-  if (/(emergency|danger|hurt|help me now|accident)/.test(t))
-    return "If you or someone else is in danger, contact your local emergency services right away. Tell me after you're safe and we'll work out what's next.";
+  if (/(next|start|task|to-do|todo|due|tomorrow|first step)/.test(t))
+    return taskAdvice(tasks, today);
+  if (/(sad|stress|anxious|tired|overwhelmed|angry)/.test(t))
+    return "That sounds hard. Next step: take 5 minutes to breathe and drink some water. Then tell one person you trust how you feel.";
+  if (/(school|exam|homework|study)/.test(t))
+    return "Add each school task to the Tasks box with its due date, then ask me what to do next.";
 
   const generic = [
     "Thanks for telling me. Can you say in one sentence what you want to happen?",
-    "Next step: write down the problem in one sentence. Clear words make the answer easier to find.",
     "Let's make it smaller. What is one thing you could finish in the next 10 minutes?",
+    "Try adding it as a task, then ask me what to do next.",
   ];
   return generic[turn % generic.length];
 }
 
 export async function POST(req: Request) {
   try {
-    const { messages } = (await req.json()) as { messages: Msg[] };
+    const { messages, tasks = [], today = "" } = (await req.json()) as {
+      messages: Msg[];
+      tasks: Task[];
+      today: string;
+    };
     if (!Array.isArray(messages) || messages.length === 0) {
       return NextResponse.json({ error: "No messages" }, { status: 400 });
     }
@@ -47,10 +64,9 @@ export async function POST(req: Request) {
     const last = messages[messages.length - 1].content;
     const turn = messages.filter((m) => m.role === "user").length;
 
-    // fake thinking time so the typing dots show
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 800)); // fake thinking time
 
-    return NextResponse.json({ reply: dummyReply(last, turn) });
+    return NextResponse.json({ reply: dummyReply(last, turn, tasks, today) });
   } catch (err) {
     console.error(err);
     return NextResponse.json({ error: "Request failed" }, { status: 500 });

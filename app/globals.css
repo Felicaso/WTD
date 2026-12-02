@@ -1,26 +1,278 @@
-@import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap");
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+* { box-sizing: border-box; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: #f4f4f4;
+  color: #1e3a5f;
+  font-family: "Architects Daughter", cursive;
 }
+
+/* ---------- main card ---------- */
+.app {
+  width: 100%;
+  max-width: 400px;
+  height: min(720px, calc(100vh - 40px));
+  min-height: 560px;
+  background: #fff;
+  border: 2px solid #ffeaad;
+  border-radius: 25px;
+  box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.app-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #ffeaad;
+  padding-bottom: 10px;
+}
+.brand { margin: 0; font-size: 34px; letter-spacing: 2px; color: #6ba3d6; line-height: 1; }
+.brand sup { font-size: 11px; letter-spacing: 0; }
+.tagline { font-size: 0.8rem; margin-top: 4px; }
+
+.smiley {
+  font-size: 36px;
+  cursor: pointer;
+  user-select: none;
+  display: inline-block;
+  animation: breathe 2s ease-in-out infinite;
+}
+.smiley.animating { animation: none; }
+@keyframes breathe {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .smiley { animation: none; } }
+
+/* ---------- screens ---------- */
+.view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+.view[hidden] { display: none; }
+.view > * { flex-shrink: 0; }
+.view.chat { overflow: hidden; }
+
+/* ---------- home ---------- */
+.date { font-size: 0.9rem; }
+.greeting { font-size: 1.7rem; line-height: 1; }
+.subtext { font-size: 0.95rem; margin-top: -8px; }
+.motivation { border-left: 4px solid #fbdf8d; padding-left: 10px; font-size: 0.9rem; }
+
+.reminder {
+  position: relative;
+  margin-top: 8px;
+  background: #fbdf8d;
+  border: 2px solid #ffeaad;
+  border-radius: 15px;
+  padding: 22px 14px 12px;
+}
+.reminder-title {
+  position: absolute;
+  top: -14px;
+  left: 16px;
+  background: #fff;
+  border: 2px solid #ffeaad;
+  border-radius: 8px;
+  padding: 2px 12px;
+  color: #6ba3d6;
+}
+.reminder-body { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.reminder-body > span:first-child { flex: 1; }
+.arrow { font-size: 1.3rem; }
+.pill {
+  background: #fff;
+  border: 2px solid #ffeaad;
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  max-width: 110px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.work-box {
+  background: #b3e5fc;
+  border: 2px solid #cdecfa;
+  border-radius: 15px;
+  padding: 14px 18px;
+}
+.box-title { display: flex; justify-content: space-between; margin-bottom: 10px; color: #1e3a5f; }
+
+.stats-row { display: flex; justify-content: space-between; align-items: flex-end; }
+.tasks-label { display: block; font-size: 0.8rem; }
+.tasks-count { font-size: 1.3rem; }
+.progress { height: 14px; background: #ffeaad; border-radius: 10px; overflow: hidden; }
+.progress-fill { height: 100%; background: #6ba3d6; border-radius: 10px; transition: width 0.3s; }
+
+.btn {
+  font-family: inherit;
+  font-size: 1rem;
+  color: #1e3a5f;
+  background: #fbdf8d;
+  border: 2px solid #ffeaad;
+  border-radius: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.btn:hover { background: #f5d46f; }
+.btn:active { transform: scale(0.97); }
+
+/* ---------- bottom navigation ---------- */
+.nav {
+  display: flex;
+  justify-content: space-around;
+  background: #fbdf8d;
+  border: 2px solid #ffeaad;
+  border-radius: 15px;
+  padding: 6px;
+}
+.nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  padding: 6px 16px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: #1e3a5f;
+  cursor: pointer;
+}
+.nav button span:first-child { font-size: 20px; }
+.nav button[aria-current="page"] { background: #fff; }
+
+/* ---------- task lists (home + tasks screen) ---------- */
+.task-list { list-style: none; margin: 0; padding: 0 4px 0 0; }
+.task-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 2px dashed rgba(255, 234, 173, 0.9);
+}
+.task-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+.checkbox {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin-right: 12px;
+  flex-shrink: 0;
+  background: #fff;
+  border: 2px solid #6ba3d6;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.checkbox:hover { background: #ffeaad; }
+.checkbox.checked { background: #6ba3d6; }
+
+.task-content { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.task-text { font-size: 1rem; overflow-wrap: anywhere; }
+.task-date { font-size: 0.75rem; opacity: 0.75; margin-top: 2px; }
+.task-item.completed .task-text,
+.task-item.completed .task-date { text-decoration: line-through; opacity: 0.5; }
+
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: #e74c3c;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  margin-left: 8px;
+  cursor: pointer;
+  opacity: 0.5;
+}
+.delete-btn:hover { opacity: 1; background: #fadbd8; }
+.empty-msg { text-align: center; font-size: 0.85rem; padding: 6px 0; opacity: 0.8; }
+
+/* ---------- tasks screen ---------- */
+.input-area { display: flex; gap: 8px; }
+.input-area input,
+.chat-form input {
+  font-family: inherit;
+  padding: 10px;
+  border: 2px solid #ffeaad;
+  border-radius: 10px;
+  outline: none;
+  color: #1e3a5f;
+  background: #fff;
+}
+.input-area input:focus,
+.chat-form input:focus { border-color: #6ba3d6; }
+.input-area input[type="text"] { flex: 1; min-width: 0; }
+.input-area input[type="date"] { width: 125px; }
+.add-btn { padding: 10px 14px; font-size: 1.1rem; }
+
+.box {
+  border: 2px solid #ffeaad;
+  border-radius: 15px;
+  padding: 14px;
+  background: #fff;
+}
+.box.grow { flex: 1 1 auto; min-height: 180px; display: flex; flex-direction: column; }
+.box.grow .task-list { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* ---------- chat screen ---------- */
+.view.chat > .chat-log {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+}
+.msg {
+  max-width: 85%;
+  padding: 10px 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.msg.verity { align-self: flex-start; background: #e6f4fd; border: 2px solid #b3e5fc; border-radius: 18px 18px 18px 4px; }
+.msg.me { align-self: flex-end; background: #fff3c8; border: 2px solid #ffeaad; border-radius: 18px 18px 4px 18px; }
+
+.typing { display: flex; gap: 5px; padding: 14px; }
+.typing span { width: 8px; height: 8px; border-radius: 50%; background: #6ba3d6; animation: blink 1s infinite; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .typing span { animation: none; } }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips button {
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: #1e3a5f;
+  background: #fff;
+  border: 2px solid #b3e5fc;
+  border-radius: 10px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.chips button:hover { background: #e6f4fd; }
+
+.chat-form { display: flex; gap: 8px; padding-top: 10px; border-top: 2px solid #ffeaad; }
+.chat-form input { flex: 1; min-width: 0; }
+
+button:focus-visible, input:focus-visible { outline: 3px solid #6ba3d6; outline-offset: 2px; }
