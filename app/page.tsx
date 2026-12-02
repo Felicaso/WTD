@@ -22,9 +22,16 @@ export default function Home() {
   const [quote, setQuote] = useState(QUOTES[0]);
   const [face, setFace] = useState("😊");
   const [spinning, setSpinning] = useState(false);
+  const [today, setToday] = useState("");
+  const [tomorrow, setTomorrow] = useState("");
 
   // run once: set the date, pick a quote, load saved tasks
   useEffect(() => {
+    const now = new Date();
+    const tomorrowDate = new Date();
+    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    setToday(dateKey(now));
+    setTomorrow(dateKey(tomorrowDate));
     setDateString(
       new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
     );
@@ -63,11 +70,7 @@ export default function Home() {
     }, 150);
   }
 
-  // numbers for the Home screen
-  const today = dateKey(new Date());
-  const tomorrowDate = new Date();
-  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-  const tomorrow = dateKey(tomorrowDate);
+  // numbers for the Home screen (today/tomorrow are set in the useEffect above)
 
   const done = tasks.filter((t) => t.completed).length;
   const percentage = tasks.length ? (done / tasks.length) * 100 : 0;
