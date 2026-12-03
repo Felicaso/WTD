@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Tasks, { Row, dateKey, normalizeTask, sortTasks, toggleDone, type Task } from "./Tasks";
 import Timer from "./Timer";
+import WeekChart from "./WeekChart";
 import Verity from "./Verity";
 
 type Tab = "home" | "tasks" | "ai";
@@ -175,6 +176,8 @@ export default function Home() {
         </div>
 
         <Timer taskName={nextTask ? nextTask.text : null} />
+
+        <WeekChart tasks={tasks} today={today} />
 
         <div className="stats-row">
           <div>
