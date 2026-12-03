@@ -62,11 +62,89 @@ export function Row({
   task,
   onToggle,
   onDelete,
+  onSave,
 }: {
   task: Task;
   onToggle: () => void;
   onDelete?: () => void;
+  onSave?: (changes: Partial<Task>) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(task.text);
+  const [date, setDate] = useState(task.dueDate ?? "");
+  const [priority, setPriority] = useState<Priority>(task.priority);
+  const [category, setCategory] = useState(task.category);
+
+  function startEdit() {
+    setText(task.text);
+    setDate(task.dueDate ?? "");
+    setPriority(task.priority);
+    setCategory(task.category);
+    setEditing(true);
+  }
+
+  function save() {
+    const value = text.trim();
+    if (!value) {
+      alert("The task name can't be empty!");
+      return;
+    }
+    onSave?.({ text: value, dueDate: date || null, priority, category });
+    setEditing(false);
+  }
+
+  if (editing) {
+    return (
+      <li className="task-item editing">
+        <div className="edit-form">
+          <input
+            type="text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") save();
+              if (e.key === "Escape") setEditing(false);
+            }}
+            aria-label="Task name"
+            autoFocus
+          />
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            aria-label="Due date"
+          />
+          <div className="edit-row">
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as Priority)}
+              aria-label="Priority"
+            >
+              <option value="high">🔴 High</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="low">🔵 Low</option>
+            </select>
+            <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="edit-row">
+            <button type="button" className="btn" onClick={save}>
+              Save
+            </button>
+            <button type="button" className="btn" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <li className={"task-item" + (task.completed ? " completed" : "")}>
       <button
@@ -87,6 +165,11 @@ export function Row({
           <span className="badge">{task.category}</span>
         </div>
       </div>
+      {onSave && (
+        <button type="button" className="edit-btn" onClick={startEdit} title="Edit task" aria-label="Edit task">
+          ✏️
+        </button>
+      )}
       {onDelete && (
         <button type="button" className="delete-btn" onClick={onDelete} title="Delete task">
           ✕
@@ -132,6 +215,10 @@ export default function Tasks({ tasks, setTasks }: Props) {
 
   function toggleTask(id: number) {
     setTasks((prev) => prev.map((t) => (t.id === id ? toggleDone(t) : t)));
+  }
+
+  function editTask(id: number, changes: Partial<Task>) {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...changes } : t)));
   }
 
   function deleteTask(task: Task) {
@@ -207,6 +294,7 @@ export default function Tasks({ tasks, setTasks }: Props) {
                 task={task}
                 onToggle={() => toggleTask(task.id)}
                 onDelete={() => deleteTask(task)}
+                onSave={(changes) => editTask(task.id, changes)}
               />
             ))
           )}

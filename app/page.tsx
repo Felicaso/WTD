@@ -46,24 +46,12 @@ export default function Home() {
   const [quote, setQuote] = useState(QUOTES[0]);
   const [face, setFace] = useState("😊");
   const [spinning, setSpinning] = useState(false);
-  const [today, setToday] = useState("");
-  const [tomorrow, setTomorrow] = useState("");
 
   // run once: set the date, pick a quote, load saved data
   useEffect(() => {
     const now = new Date();
-<<<<<<< HEAD
     setToday(dateKey(now));
     setDateString(now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
-=======
-    const tomorrowDate = new Date();
-    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-    setToday(dateKey(now));
-    setTomorrow(dateKey(tomorrowDate));
-    setDateString(
-      new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
-    );
->>>>>>> 4a15a228986b99a35105534c0aece1db170114a2
     setQuote(QUOTES[Math.floor(Math.random() * QUOTES.length)]);
     try {
       const saved = localStorage.getItem("verity-tasks");
@@ -117,12 +105,8 @@ export default function Home() {
     }, 150);
   }
 
-<<<<<<< HEAD
   // numbers for the Home screen
   const tomorrow = today ? nextDay(today) : "";
-=======
-  // numbers for the Home screen (today/tomorrow are set in the useEffect above)
->>>>>>> 4a15a228986b99a35105534c0aece1db170114a2
 
   const done = tasks.filter((t) => t.completed).length;
   const percentage = tasks.length ? (done / tasks.length) * 100 : 0;
