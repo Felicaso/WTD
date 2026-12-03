@@ -276,3 +276,61 @@ body {
 .chat-form input { flex: 1; min-width: 0; }
 
 button:focus-visible, input:focus-visible { outline: 3px solid #6ba3d6; outline-offset: 2px; }
+
+/* ---------- priority + category badges ---------- */
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.badge {
+  font-size: 0.65rem;
+  padding: 1px 8px;
+  border-radius: 20px;
+  border: 2px solid #ffeaad;
+  background: #fff;
+  color: #1e3a5f;
+}
+.badge.high { background: #ffd0cc; border-color: #ff9f97; }
+.badge.medium { background: #fff3c8; }
+.badge.low { background: #d9f0fd; border-color: #b3e5fc; }
+
+/* ---------- selects + filters ---------- */
+.options-row { display: flex; gap: 8px; }
+.options-row select {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  padding: 8px;
+  border: 2px solid #ffeaad;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e3a5f;
+}
+.chips button[aria-pressed="true"] { background: #b3e5fc; }
+
+/* ---------- streak ---------- */
+.streak {
+  background: #fff3c8;
+  border: 2px solid #ffeaad;
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-size: 1rem;
+}
+.streak span { font-size: 0.75rem; opacity: 0.8; }
+
+/* ---------- focus timer ---------- */
+.timer-box { border: 2px solid #ffeaad; border-radius: 15px; padding: 14px; background: #fff; }
+.timer-task { font-size: 0.85rem; margin-bottom: 4px; overflow-wrap: anywhere; }
+.timer-time { font-size: 2.6rem; text-align: center; line-height: 1.2; }
+.timer-done { text-align: center; font-size: 0.9rem; margin-top: 8px; }
+.timer-actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.timer-actions .btn { flex: 1; padding: 8px 12px; }
+.chip-btn {
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: #1e3a5f;
+  background: #fff;
+  border: 2px solid #b3e5fc;
+  border-radius: 10px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.chip-btn[aria-pressed="true"] { background: #b3e5fc; }
+.chip-btn:disabled, .timer-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }

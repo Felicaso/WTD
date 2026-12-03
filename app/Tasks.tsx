@@ -2,17 +2,60 @@
 
 import { useState } from "react";
 
+export type Priority = "high" | "medium" | "low";
+
 export type Task = {
   id: number;
   text: string;
   dueDate: string | null; // "YYYY-MM-DD"
   completed: boolean;
+  priority: Priority;
+  category: string;
+  completedOn: string | null; // day it was finished, used for the streak
+};
+
+export const CATEGORIES = ["School", "Home", "Personal", "Other"];
+
+const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
+const PRIORITY_LABEL: Record<Priority, string> = {
+  high: "🔴 High",
+  medium: "🟡 Medium",
+  low: "🔵 Low",
 };
 
 export function dateKey(d: Date) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${m}-${day}`;
+}
+
+// old saved tasks don't have the new fields, so fill them in
+export function normalizeTask(raw: Partial<Task>): Task {
+  return {
+    id: raw.id ?? Date.now(),
+    text: String(raw.text ?? ""),
+    dueDate: raw.dueDate ?? null,
+    completed: !!raw.completed,
+    priority: raw.priority && raw.priority in PRIORITY_RANK ? raw.priority : "medium",
+    category: raw.category ?? "Other",
+    completedOn: raw.completedOn ?? null,
+  };
+}
+
+export function toggleDone(t: Task): Task {
+  const nowDone = !t.completed;
+  return { ...t, completed: nowDone, completedOn: nowDone ? dateKey(new Date()) : null };
+}
+
+// unfinished first, then earliest due date, then highest priority
+export function sortTasks(tasks: Task[]): Task[] {
+  return [...tasks].sort((a, b) => {
+    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+    const da = a.dueDate ?? "9999-99-99";
+    const db = b.dueDate ?? "9999-99-99";
+    if (da !== db) return da.localeCompare(db);
+    return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+  });
 }
 
 export function Row({
@@ -39,6 +82,10 @@ export function Row({
             due {new Date(task.dueDate + "T00:00:00").toLocaleDateString()}
           </span>
         )}
+        <div className="badges">
+          <span className={"badge " + task.priority}>{PRIORITY_LABEL[task.priority]}</span>
+          <span className="badge">{task.category}</span>
+        </div>
       </div>
       {onDelete && (
         <button type="button" className="delete-btn" onClick={onDelete} title="Delete task">
@@ -57,6 +104,9 @@ type Props = {
 export default function Tasks({ tasks, setTasks }: Props) {
   const [text, setText] = useState("");
   const [date, setDate] = useState("");
+  const [priority, setPriority] = useState<Priority>("medium");
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [filter, setFilter] = useState("All");
 
   function addTask() {
     const value = text.trim();
@@ -66,14 +116,22 @@ export default function Tasks({ tasks, setTasks }: Props) {
     }
     setTasks((prev) => [
       ...prev,
-      { id: Date.now(), text: value, dueDate: date || null, completed: false },
+      {
+        id: Date.now(),
+        text: value,
+        dueDate: date || null,
+        completed: false,
+        priority,
+        category,
+        completedOn: null,
+      },
     ]);
     setText("");
     setDate("");
   }
 
   function toggleTask(id: number) {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
+    setTasks((prev) => prev.map((t) => (t.id === id ? toggleDone(t) : t)));
   }
 
   function deleteTask(task: Task) {
@@ -82,12 +140,7 @@ export default function Tasks({ tasks, setTasks }: Props) {
     }
   }
 
-  const sorted = [...tasks].sort((a, b) => {
-    if (!a.dueDate && !b.dueDate) return 0;
-    if (!a.dueDate) return 1;
-    if (!b.dueDate) return -1;
-    return a.dueDate.localeCompare(b.dueDate);
-  });
+  const shown = sortTasks(tasks).filter((t) => filter === "All" || t.category === filter);
 
   return (
     <>
@@ -111,15 +164,44 @@ export default function Tasks({ tasks, setTasks }: Props) {
         </button>
       </div>
 
+      <div className="options-row">
+        <select
+          value={priority}
+          onChange={(e) => setPriority(e.target.value as Priority)}
+          aria-label="Priority"
+        >
+          <option value="high">🔴 High priority</option>
+          <option value="medium">🟡 Medium priority</option>
+          <option value="low">🔵 Low priority</option>
+        </select>
+        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="chips">
+        {["All", ...CATEGORIES].map((c) => (
+          <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>
+            {c}
+          </button>
+        ))}
+      </div>
+
       <div className="box grow">
         <div className="box-title">
           <span>All tasks ༼ つ ◕_◕ ༽つ</span>
         </div>
         <ul className="task-list">
-          {sorted.length === 0 ? (
-            <li className="empty-msg">No tasks yet. Add one above!</li>
+          {shown.length === 0 ? (
+            <li className="empty-msg">
+              {tasks.length === 0 ? "No tasks yet. Add one above!" : "No tasks in this category."}
+            </li>
           ) : (
-            sorted.map((task) => (
+            shown.map((task) => (
               <Row
                 key={task.id}
                 task={task}

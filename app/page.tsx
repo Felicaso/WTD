@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Tasks, { Row, dateKey, type Task } from "./Tasks";
+import Tasks, { Row, dateKey, normalizeTask, sortTasks, toggleDone, type Task } from "./Tasks";
+import Timer from "./Timer";
 import Verity from "./Verity";
 
 type Tab = "home" | "tasks" | "ai";
@@ -14,29 +15,54 @@ const QUOTES = [
 ];
 const FACES = ["😵", "😲", "🤯", "😎", "🤪", "😜", "🙃"];
 
+// the day after a "YYYY-MM-DD" date
+function nextDay(key: string): string {
+  const d = new Date(key + "T00:00:00");
+  d.setDate(d.getDate() + 1);
+  return dateKey(d);
+}
+
+// how many days in a row (ending today or yesterday) you finished a task
+function calcStreak(days: string[], today: string): number {
+  if (!today) return 0;
+  const set = new Set(days);
+  const d = new Date(today + "T00:00:00");
+  if (!set.has(dateKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (set.has(dateKey(d))) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
 export default function Home() {
   const [tab, setTab] = useState<Tab>("home");
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [doneDays, setDoneDays] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [today, setToday] = useState("");
   const [dateString, setDateString] = useState("");
   const [quote, setQuote] = useState(QUOTES[0]);
   const [face, setFace] = useState("😊");
   const [spinning, setSpinning] = useState(false);
 
-  // run once: set the date, pick a quote, load saved tasks
+  // run once: set the date, pick a quote, load saved data
   useEffect(() => {
-    setDateString(
-      new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
-    );
+    const now = new Date();
+    setToday(dateKey(now));
+    setDateString(now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
     setQuote(QUOTES[Math.floor(Math.random() * QUOTES.length)]);
     try {
       const saved = localStorage.getItem("verity-tasks");
-      if (saved) setTasks(JSON.parse(saved));
+      if (saved) setTasks((JSON.parse(saved) as Partial<Task>[]).map(normalizeTask));
+      const days = localStorage.getItem("verity-days");
+      if (days) setDoneDays(JSON.parse(days) as string[]);
     } catch {}
     setLoaded(true);
   }, []);
 
-  // save tasks every time they change
+  // save tasks and streak days whenever they change
   useEffect(() => {
     if (!loaded) return;
     try {
@@ -44,8 +70,24 @@ export default function Home() {
     } catch {}
   }, [tasks, loaded]);
 
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem("verity-days", JSON.stringify(doneDays));
+    } catch {}
+  }, [doneDays, loaded]);
+
+  // remember every day you finished something (so deleting tasks keeps your streak)
+  useEffect(() => {
+    if (!loaded) return;
+    const fresh = tasks
+      .map((t) => t.completedOn)
+      .filter((d): d is string => !!d && !doneDays.includes(d));
+    if (fresh.length) setDoneDays((prev) => Array.from(new Set([...prev, ...fresh])));
+  }, [tasks, loaded, doneDays]);
+
   function toggleTask(id: number) {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
+    setTasks((prev) => prev.map((t) => (t.id === id ? toggleDone(t) : t)));
   }
 
   function gimmick() {
@@ -64,16 +106,15 @@ export default function Home() {
   }
 
   // numbers for the Home screen
-  const today = dateKey(new Date());
-  const tomorrowDate = new Date();
-  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-  const tomorrow = dateKey(tomorrowDate);
+  const tomorrow = today ? nextDay(today) : "";
 
   const done = tasks.filter((t) => t.completed).length;
   const percentage = tasks.length ? (done / tasks.length) * 100 : 0;
+  const streak = calcStreak(doneDays, today);
+  const nextTask = sortTasks(tasks).find((t) => !t.completed) ?? null;
   const dueTomorrow = tasks.filter((t) => !t.completed && t.dueDate === tomorrow);
-  const todayWork = tasks.filter(
-    (t) => t.dueDate === today || (t.dueDate !== null && t.dueDate < today && !t.completed)
+  const todayWork = sortTasks(
+    tasks.filter((t) => t.dueDate === today || (t.dueDate !== null && t.dueDate < today && !t.completed))
   );
 
   return (
@@ -98,6 +139,11 @@ export default function Home() {
         </div>
         <div className="subtext">Ready to start ur tasks?</div>
         <div className="motivation">"{quote}"</div>
+
+        <div className="streak">
+          🔥 {streak} day streak
+          <span>{streak === 0 ? " – finish a task today to start one!" : ""}</span>
+        </div>
 
         <div className="reminder">
           <div className="reminder-title">REMINDER (*/ω＼*)</div>
@@ -127,6 +173,8 @@ export default function Home() {
             )}
           </ul>
         </div>
+
+        <Timer taskName={nextTask ? nextTask.text : null} />
 
         <div className="stats-row">
           <div>
