@@ -7,7 +7,8 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 const GREETING =
   "Hello, it's me, Verity! Tell me where you are right now and I'll help you figure out what to do next.";
-const SUGGESTIONS = ["What should I do next?", "I don't know where to start", "Who are you?"];
+const SUGGESTIONS = ["What should I do next?", "How am I doing?", "I need a break"];
+
 
 export default function Verity({ tasks }: { tasks: Task[] }) {
   const [messages, setMessages] = useState<Msg[]>([{ role: "assistant", content: GREETING }]);
