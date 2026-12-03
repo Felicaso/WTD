@@ -275,7 +275,7 @@ body {
 .chat-form { display: flex; gap: 8px; padding-top: 10px; border-top: 2px solid #ffeaad; }
 .chat-form input { flex: 1; min-width: 0; }
 
-button:focus-visible, input:focus-visible { outline: 3px solid #6ba3d6; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #6ba3d6; outline-offset: 2px; }
 
 /* ---------- priority + category badges ---------- */
 .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
@@ -334,3 +334,54 @@ button:focus-visible, input:focus-visible { outline: 3px solid #6ba3d6; outline-
 }
 .chip-btn[aria-pressed="true"] { background: #b3e5fc; }
 .chip-btn:disabled, .timer-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- edit task ---------- */
+.edit-btn {
+  background: transparent;
+  border: none;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  margin-left: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.edit-btn:hover { opacity: 1; background: #fff3c8; }
+
+.task-item.editing {
+  display: block;
+  background: #eef8fe;
+  border: 2px solid #b3e5fc;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.edit-form { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.edit-form input,
+.edit-form select {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 8px 10px;
+  border: 2px solid #ffeaad;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e3a5f;
+  min-width: 0;
+}
+.edit-form input:focus,
+.edit-form select:focus { border-color: #6ba3d6; outline: none; }
+.edit-row { display: flex; gap: 8px; }
+.edit-row select { flex: 1; }
+.edit-row .btn {
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  border-radius: 10px;
+}
+.edit-row .btn:first-child { background: #b3e5fc; border-color: #8fd0f0; }
+.edit-row .btn:first-child:hover { background: #9fd9f6; }
+.edit-row .btn:last-child { background: #fff; border-color: #ffeaad; }
+.edit-row .btn:last-child:hover { background: #fff3c8; }
