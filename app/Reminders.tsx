@@ -37,9 +37,9 @@ export default function Reminders({
         gap: 10,
         padding: "10px 12px",
         borderRadius: 14,
-        border: urgent ? "2px solid #ff9f97" : "2px solid #ffeaad",
-        background: urgent ? "#ffd0cc" : "#fff3c8",
-        color: "#1e3a5f",
+        border: urgent ? "2px solid var(--red-line)" : "2px solid var(--line)",
+        background: urgent ? "var(--red-soft)" : "var(--yellow-soft)",
+        color: "var(--ink)",
       }}
     >
       <span style={{ fontSize: 22 }} aria-hidden="true">
@@ -60,9 +60,9 @@ export default function Reminders({
         style={{
           fontFamily: "inherit",
           fontSize: "0.8rem",
-          color: "#1e3a5f",
-          background: "#fff",
-          border: "2px solid #ffeaad",
+          color: "var(--ink)",
+          background: "var(--surface)",
+          border: "2px solid var(--line)",
           borderRadius: 10,
           padding: "4px 10px",
           cursor: "pointer",
@@ -78,7 +78,7 @@ export default function Reminders({
         style={{
           fontFamily: "inherit",
           fontSize: 16,
-          color: "#1e3a5f",
+          color: "var(--ink)",
           background: "transparent",
           border: "none",
           cursor: "pointer",

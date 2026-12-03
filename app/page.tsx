@@ -48,6 +48,30 @@ export default function Home() {
   const [quote, setQuote] = useState(QUOTES[0]);
   const [face, setFace] = useState("😊");
   const [spinning, setSpinning] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  // load the saved theme (or follow the computer's setting)
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("verity-theme");
+    } catch {}
+    if (saved === "dark" || saved === "light") setTheme(saved);
+    else if (window.matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
+  }, []);
+
+  // apply the theme to the whole page
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      localStorage.setItem("verity-theme", next);
+    } catch {}
+  }
 
   // run once: set the date, pick a quote, load saved data
   useEffect(() => {
@@ -128,8 +152,18 @@ export default function Home() {
           </h1>
           <div className="tagline">your personal helper friend</div>
         </div>
-        <div className={"smiley" + (spinning ? " animating" : "")} onClick={gimmick}>
-          {face}
+        <div className="head-right">
+          <button
+            type="button"
+            className="theme-btn"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? "☀️" : "🌙"}
+          </button>
+          <div className={"smiley" + (spinning ? " animating" : "")} onClick={gimmick}>
+            {face}
+          </div>
         </div>
       </div>
 

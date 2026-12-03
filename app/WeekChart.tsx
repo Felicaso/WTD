@@ -29,10 +29,10 @@ export default function WeekChart({ tasks, today }: { tasks: Task[]; today: stri
   return (
     <div
       style={{
-        border: "2px solid #ffeaad",
+        border: "2px solid var(--line)",
         borderRadius: 15,
         padding: 14,
-        background: "#fff",
+        background: "var(--surface)",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
@@ -79,8 +79,8 @@ export default function WeekChart({ tasks, today }: { tasks: Task[]; today: stri
                   maxWidth: 28,
                   height: barHeight,
                   borderRadius: 6,
-                  background: d.count === 0 ? "#ffeaad" : isToday ? "#f5d46f" : "#6ba3d6",
-                  border: isToday ? "2px solid #e8c14f" : "2px solid transparent",
+                  background: d.count === 0 ? "var(--line)" : isToday ? "var(--gold)" : "var(--blue)",
+                  border: isToday ? "2px solid var(--gold-line)" : "2px solid transparent",
                   transition: "height 0.3s",
                 }}
               />
