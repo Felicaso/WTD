@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Tasks, { Row, dateKey, normalizeTask, sortTasks, toggleDone, type Task } from "./Tasks";
+import Reminders from "./Reminders";
 import Timer from "./Timer";
 import WeekChart from "./WeekChart";
 import Verity from "./Verity";
@@ -140,6 +141,8 @@ export default function Home() {
         </div>
         <div className="subtext">Ready to start ur tasks?</div>
         <div className="motivation">"{quote}"</div>
+
+        <Reminders tasks={tasks} today={today} onOpen={() => setTab("tasks")} />
 
         <div className="streak">
           🔥 {streak} day streak
