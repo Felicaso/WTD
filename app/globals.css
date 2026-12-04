@@ -530,3 +530,25 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .btn:active:not(:disabled) { transform: scale(0.96); }
   .theme-btn:hover { transform: rotate(20deg); }
 }
+
+/* ---------- greeting hover animation ---------- */
+.greet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.greet > * {
+  max-width: 94%;
+  transform-origin: left center;
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+.greet > *:hover {
+  transform: translateX(6px) scale(1.05);
+  color: var(--blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greet > * { transition: none; }
+  .greet > *:hover { transform: none; }
+}

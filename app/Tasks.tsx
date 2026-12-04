@@ -19,6 +19,14 @@ export const CATEGORIES = ["School", "Home", "Personal", "Other"];
 
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 
+// turn what the user typed into the category we save
+function finalCategory(selected: string, custom: string) {
+  if (selected !== "Other") return selected;
+  const name = custom.trim();
+  if (!name || name.toLowerCase() === "all") return "Other";
+  return CATEGORIES.find((c) => c.toLowerCase() === name.toLowerCase()) ?? name;
+}
+
 export function dateKey(d: Date) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
@@ -73,12 +81,15 @@ export function Row({
   const [date, setDate] = useState(task.dueDate ?? "");
   const [priority, setPriority] = useState<Priority>(task.priority);
   const [category, setCategory] = useState(task.category);
+  const [custom, setCustom] = useState("");
 
   function startEdit() {
     setText(task.text);
     setDate(task.dueDate ?? "");
     setPriority(task.priority);
-    setCategory(task.category);
+    const builtIn = CATEGORIES.includes(task.category);
+    setCategory(builtIn ? task.category : "Other");
+    setCustom(builtIn ? "" : task.category);
     setEditing(true);
   }
 
@@ -88,7 +99,7 @@ export function Row({
       alert(t("nameEmpty"));
       return;
     }
-    onSave?.({ text: value, dueDate: date || null, priority, category });
+    onSave?.({ text: value, dueDate: date || null, priority, category: finalCategory(category, custom) });
     setEditing(false);
   }
 
@@ -135,6 +146,17 @@ export function Row({
               ))}
             </select>
           </div>
+          {category === "Other" && (
+            <input
+              type="text"
+              value={custom}
+              onChange={(e) => setCustom(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && save()}
+              placeholder={lang === "id" ? "Ketik kategorimu..." : "Type your category..."}
+              aria-label={t("categoryLabel")}
+              maxLength={20}
+            />
+          )}
           <div className="edit-row">
             <button type="button" className="btn" onClick={save}>
               {t("save")}
@@ -196,11 +218,12 @@ type Props = {
 };
 
 export default function Tasks({ tasks, setTasks }: Props) {
-  const { t, catLabel } = useLang();
+  const { t, lang, catLabel } = useLang();
   const [text, setText] = useState("");
   const [date, setDate] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [category, setCategory] = useState(CATEGORIES[0]);
+  const [custom, setCustom] = useState("");
   const [filter, setFilter] = useState("All");
   const [removingId, setRemovingId] = useState<number | null>(null);
 
@@ -218,12 +241,13 @@ export default function Tasks({ tasks, setTasks }: Props) {
         dueDate: date || null,
         completed: false,
         priority,
-        category,
+        category: finalCategory(category, custom),
         completedOn: null,
       },
     ]);
     setText("");
     setDate("");
+    setCustom("");
   }
 
   function toggleTask(id: number) {
@@ -244,7 +268,11 @@ export default function Tasks({ tasks, setTasks }: Props) {
     }
   }
 
-  const shown = sortTasks(tasks).filter((x) => filter === "All" || x.category === filter);
+  // built-in categories, plus any custom ones your tasks use
+  const allCategories = Array.from(new Set([...CATEGORIES, ...tasks.map((x) => x.category)]));
+  // if the last task of a custom category is gone, go back to "All"
+  const activeFilter = allCategories.includes(filter) ? filter : "All";
+  const shown = sortTasks(tasks).filter((x) => activeFilter === "All" || x.category === activeFilter);
 
   return (
     <>
@@ -291,9 +319,23 @@ export default function Tasks({ tasks, setTasks }: Props) {
         </select>
       </div>
 
+      {category === "Other" && (
+        <div className="input-area">
+          <input
+            type="text"
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addTask()}
+            placeholder={lang === "id" ? "Ketik kategorimu..." : "Type your category..."}
+            aria-label={t("categoryLabel")}
+            maxLength={20}
+          />
+        </div>
+      )}
+
       <div className="chips">
-        {["All", ...CATEGORIES].map((c) => (
-          <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>
+        {["All", ...allCategories].map((c) => (
+          <button key={c} type="button" aria-pressed={activeFilter === c} onClick={() => setFilter(c)}>
             {c === "All" ? t("filterAll") : catLabel(c)}
           </button>
         ))}

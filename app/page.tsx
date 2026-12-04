@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Celebration from "./Celebration";
 import { LangButton, LangProvider, QUOTES, localeOf, useLang } from "./lang";
+import Mascot from "./Mascot";
 import Notifications from "./Notifications";
 import Reminders from "./Reminders";
 import Tasks, { Row, dateKey, normalizeTask, sortTasks, toggleDone, type Task } from "./Tasks";
@@ -40,6 +41,7 @@ function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [doneDays, setDoneDays] = useState<string[]>([]);
+  const [xpIds, setXpIds] = useState<number[]>([]); // tasks that have earned XP
   const [loaded, setLoaded] = useState(false);
   const [today, setToday] = useState("");
   const [quoteIndex, setQuoteIndex] = useState(0);
@@ -79,6 +81,8 @@ function App() {
       if (saved) setTasks((JSON.parse(saved) as Partial<Task>[]).map(normalizeTask));
       const days = localStorage.getItem("verity-days");
       if (days) setDoneDays(JSON.parse(days) as string[]);
+      const xp = localStorage.getItem("verity-xp");
+      if (xp) setXpIds(JSON.parse(xp) as number[]);
     } catch {}
     setLoaded(true);
   }, []);
@@ -106,6 +110,38 @@ function App() {
       .filter((d): d is string => !!d && !doneDays.includes(d));
     if (fresh.length) setDoneDays((prev) => Array.from(new Set([...prev, ...fresh])));
   }, [tasks, loaded, doneDays]);
+
+  // if you uncheck a task and nothing else was finished that day, remove the day
+  const previousTasks = useRef<Task[]>([]);
+  useEffect(() => {
+    if (!loaded) return;
+    const before = previousTasks.current;
+    previousTasks.current = tasks;
+    const emptyDays = before
+      .filter((old) => old.completedOn && tasks.some((x) => x.id === old.id && !x.completed))
+      .map((old) => old.completedOn as string)
+      .filter((day) => !tasks.some((x) => x.completedOn === day));
+    if (emptyDays.length) setDoneDays((prev) => prev.filter((d) => !emptyDays.includes(d)));
+  }, [tasks, loaded]);
+
+  // finishing a task earns XP, unchecking takes it back, deleting keeps it
+  useEffect(() => {
+    if (!loaded) return;
+    setXpIds((prev) => {
+      const ids = new Set(prev);
+      tasks.forEach((x) => (x.completed ? ids.add(x.id) : ids.delete(x.id)));
+      const next = Array.from(ids);
+      const same = next.length === prev.length && next.every((id) => prev.includes(id));
+      return same ? prev : next;
+    });
+  }, [tasks, loaded]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem("verity-xp", JSON.stringify(xpIds));
+    } catch {}
+  }, [xpIds, loaded]);
 
   function toggleTask(id: number) {
     setTasks((prev) => prev.map((x) => (x.id === id ? toggleDone(x) : x)));
@@ -175,12 +211,21 @@ function App() {
 
       {/* ---------- HOME ---------- */}
       <section className="view" hidden={tab !== "home"}>
-        <div className="date">{dateString || t("loadingDate")}</div>
-        <div>
-          <div className="greeting">{t("greeting")}</div>
+        <div className="greet">
+          <div className="date">{dateString || t("loadingDate")}</div>
+          <div>
+            <div className="greeting">{t("greeting")}</div>
+          </div>
+          <div className="subtext">{t("subtext")}</div>
+          <div className="motivation">&quot;{QUOTES[lang][quoteIndex]}&quot;</div>
         </div>
-        <div className="subtext">{t("subtext")}</div>
-        <div className="motivation">&quot;{QUOTES[lang][quoteIndex]}&quot;</div>
+
+        <Mascot
+          done={done}
+          total={tasks.length}
+          xp={xpIds.length}
+          overdue={tasks.filter((x) => !x.completed && x.dueDate !== null && x.dueDate < today).length}
+        />
 
         <Reminders tasks={tasks} today={today} onOpen={() => setTab("tasks")} />
 
