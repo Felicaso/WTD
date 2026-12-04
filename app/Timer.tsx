@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "./lang";
+import { sendNotification } from "./notify";
 
 const OPTIONS = [10, 25, 45]; // minutes
 
@@ -11,6 +13,7 @@ function fmt(secs: number) {
 }
 
 export default function Timer({ taskName }: { taskName: string | null }) {
+  const { t } = useLang();
   const [minutes, setMinutes] = useState(25);
   const [left, setLeft] = useState(25 * 60);
   const [running, setRunning] = useState(false);
@@ -25,10 +28,11 @@ export default function Timer({ taskName }: { taskName: string | null }) {
       if (secs === 0) {
         setRunning(false);
         setFinished(true);
+        sendNotification(t("timerNotifTitle"), t("timerNotifBody"));
       }
     }, 250);
     return () => clearInterval(id);
-  }, [running]);
+  }, [running, t]);
 
   function start() {
     const secs = left === 0 ? minutes * 60 : left;
@@ -50,10 +54,10 @@ export default function Timer({ taskName }: { taskName: string | null }) {
   return (
     <div className="timer-box">
       <div className="box-title">
-        <span>Focus timer ⏱️</span>
-        <span>{taskName ? "" : "no task yet"}</span>
+        <span>{t("timerTitle")}</span>
+        <span>{taskName ? "" : t("noTaskYet")}</span>
       </div>
-      {taskName && <div className="timer-task">Work on: {taskName}</div>}
+      {taskName && <div className="timer-task">{t("workOn", { task: taskName })}</div>}
 
       <div className="timer-time" aria-live="off">
         {fmt(left)}
@@ -62,7 +66,7 @@ export default function Timer({ taskName }: { taskName: string | null }) {
         <div className="progress-fill" style={{ width: `${percent}%` }} />
       </div>
 
-      {finished && <div className="timer-done">Time's up! Take a 5 minute break 🎉</div>}
+      {finished && <div className="timer-done">{t("timeUp")}</div>}
 
       <div className="timer-actions">
         {OPTIONS.map((m) => (
@@ -74,22 +78,22 @@ export default function Timer({ taskName }: { taskName: string | null }) {
             disabled={running}
             onClick={() => reset(m)}
           >
-            {m} min
+            {t("minShort", { m })}
           </button>
         ))}
       </div>
       <div className="timer-actions">
         {running ? (
           <button type="button" className="btn" onClick={() => setRunning(false)}>
-            Pause
+            {t("pause")}
           </button>
         ) : (
           <button type="button" className="btn" onClick={start}>
-            {left < minutes * 60 && left > 0 ? "Resume" : "Start"}
+            {left < minutes * 60 && left > 0 ? t("resume") : t("start")}
           </button>
         )}
         <button type="button" className="btn" onClick={() => reset(minutes)}>
-          Reset
+          {t("reset")}
         </button>
       </div>
     </div>

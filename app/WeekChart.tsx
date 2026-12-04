@@ -1,11 +1,13 @@
 "use client";
 
+import { DAY_NAMES, useLang } from "./lang";
 import { dateKey, type Task } from "./Tasks";
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const CHART_HEIGHT = 64; // px, height of the tallest bar
 
 export default function WeekChart({ tasks, today }: { tasks: Task[]; today: string }) {
+  const { t, lang } = useLang();
+
   // "today" is filled in after the page loads
   if (!today) return null;
 
@@ -18,8 +20,8 @@ export default function WeekChart({ tasks, today }: { tasks: Task[]; today: stri
     const key = dateKey(d);
     days.push({
       key,
-      label: DAY_NAMES[d.getDay()],
-      count: tasks.filter((t) => t.completedOn === key).length,
+      label: DAY_NAMES[lang][d.getDay()],
+      count: tasks.filter((x) => x.completedOn === key).length,
     });
   }
 
@@ -36,18 +38,15 @@ export default function WeekChart({ tasks, today }: { tasks: Task[]; today: stri
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-        <span>This week 📊</span>
+        <span>{t("weekTitle")}</span>
         <span style={{ fontSize: "0.8rem" }}>
-          {total} {total === 1 ? "task" : "tasks"} done
+          {total === 1 ? t("weekOne") : t("weekMany", { n: total })}
         </span>
       </div>
 
       <div
         role="img"
-        aria-label={
-          "Tasks finished in the last 7 days: " +
-          days.map((d) => `${d.label} ${d.count}`).join(", ")
-        }
+        aria-label={t("weekAria", { list: days.map((d) => `${d.label} ${d.count}`).join(", ") })}
         style={{
           display: "flex",
           alignItems: "flex-end",

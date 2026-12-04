@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLang } from "./lang";
 import type { Task } from "./Tasks";
 
 export default function Reminders({
@@ -12,21 +13,22 @@ export default function Reminders({
   today: string;
   onOpen: () => void;
 }) {
+  const { t } = useLang();
   const [dismissed, setDismissed] = useState(false);
 
   // "today" is filled in after the page loads
   if (!today || dismissed) return null;
 
-  const overdue = tasks.filter((t) => !t.completed && t.dueDate !== null && t.dueDate < today);
-  const dueToday = tasks.filter((t) => !t.completed && t.dueDate === today);
+  const overdue = tasks.filter((x) => !x.completed && x.dueDate !== null && x.dueDate < today);
+  const dueToday = tasks.filter((x) => !x.completed && x.dueDate === today);
   if (overdue.length === 0 && dueToday.length === 0) return null;
 
   const urgent = overdue.length > 0;
   const first = urgent ? overdue[0] : dueToday[0];
 
   const parts: string[] = [];
-  if (overdue.length) parts.push(`${overdue.length} overdue`);
-  if (dueToday.length) parts.push(`${dueToday.length} due today`);
+  if (overdue.length) parts.push(t("overdueCount", { n: overdue.length }));
+  if (dueToday.length) parts.push(t("dueTodayCount", { n: dueToday.length }));
 
   return (
     <div
@@ -49,7 +51,7 @@ export default function Reminders({
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: "0.95rem" }}>{parts.join(" · ")}</div>
         <div style={{ fontSize: "0.8rem", overflowWrap: "anywhere" }}>
-          {urgent ? "Late: " : "Next: "}
+          {urgent ? t("lateLabel") : t("nextLabel")}
           {first.text}
         </div>
       </div>
@@ -68,13 +70,13 @@ export default function Reminders({
           cursor: "pointer",
         }}
       >
-        View tasks
+        {t("viewTasks")}
       </button>
 
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        aria-label="Close reminder"
+        aria-label={t("closeReminder")}
         style={{
           fontFamily: "inherit",
           fontSize: 16,

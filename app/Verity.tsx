@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "./lang";
 import { dateKey, type Task } from "./Tasks";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-const GREETING =
-  "Hello, it's me, Verity! Tell me where you are right now and I'll help you figure out what to do next.";
-const SUGGESTIONS = ["What should I do next?", "How am I doing?", "I need a break"];
-
-
 export default function Verity({ tasks }: { tasks: Task[] }) {
-  const [messages, setMessages] = useState<Msg[]>([{ role: "assistant", content: GREETING }]);
+  const { t, lang } = useLang();
+  // the greeting is shown separately so it changes when the language changes
+  const [messages, setMessages] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
@@ -32,27 +30,28 @@ export default function Verity({ tasks }: { tasks: Task[] }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: next.slice(1), // skip the greeting
+          messages: next,
           tasks,
           today: dateKey(new Date()),
+          lang,
         }),
       });
       if (!res.ok) throw new Error("Request failed");
       const { reply } = await res.json();
       setMessages([...next, { role: "assistant", content: reply }]);
     } catch {
-      setMessages([
-        ...next,
-        { role: "assistant", content: "Something went wrong. Please try again." },
-      ]);
+      setMessages([...next, { role: "assistant", content: t("chatError") }]);
     } finally {
       setLoading(false);
     }
   }
 
+  const suggestions = [t("sug1"), t("sug2"), t("sug3")];
+
   return (
     <>
       <div className="chat-log" ref={logRef} aria-live="polite">
+        <div className="msg verity">{t("chatGreeting")}</div>
         {messages.map((m, i) => (
           <div key={i} className={"msg " + (m.role === "user" ? "me" : "verity")}>
             {m.content}
@@ -68,7 +67,7 @@ export default function Verity({ tasks }: { tasks: Task[] }) {
       </div>
 
       <div className="chips">
-        {SUGGESTIONS.map((s) => (
+        {suggestions.map((s) => (
           <button key={s} type="button" onClick={() => send(s)}>
             {s}
           </button>
@@ -80,10 +79,10 @@ export default function Verity({ tasks }: { tasks: Task[] }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send(text)}
-          placeholder="What are you stuck on?"
-          aria-label="Message Verity"
+          placeholder={t("chatPlaceholder")}
+          aria-label={t("chatInputLabel")}
         />
-        <button type="button" className="btn" aria-label="Send" onClick={() => send(text)}>
+        <button type="button" className="btn" aria-label={t("sendLabel")} onClick={() => send(text)}>
           &#10148;
         </button>
       </div>

@@ -1,8 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700&display=swap");
 
 :root {
   color-scheme: light;
-  --page: #f4f4f4;
+  --page: #f4f8fc;
   --surface: #ffffff;
   --ink: #1e3a5f;
   --line: #ffeaad;
@@ -22,6 +22,11 @@
   --red-hover: #fadbd8;
   --gold: #f5d46f;
   --gold-line: #e8c14f;
+  --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
+  --bg-image:
+    radial-gradient(circle at 12% 18%, rgba(255, 234, 173, 0.75) 0, transparent 38%),
+    radial-gradient(circle at 88% 82%, rgba(179, 229, 252, 0.85) 0, transparent 42%),
+    radial-gradient(rgba(107, 163, 214, 0.2) 1.5px, transparent 1.5px);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -45,6 +50,10 @@
   --red-hover: #5a2b2b;
   --gold: #d9b94a;
   --gold-line: #f0d36a;
+  --bg-image:
+    radial-gradient(circle at 12% 18%, rgba(92, 79, 31, 0.55) 0, transparent 38%),
+    radial-gradient(circle at 88% 82%, rgba(40, 68, 92, 0.75) 0, transparent 42%),
+    radial-gradient(rgba(143, 180, 227, 0.14) 1.5px, transparent 1.5px);
 }
 
 * { box-sizing: border-box; }
@@ -56,9 +65,12 @@ body {
   justify-content: center;
   align-items: center;
   padding: 20px;
-  background: var(--page);
+  background-color: var(--page);
+  background-image: var(--bg-image);
+  background-size: auto, auto, 22px 22px;
+  background-attachment: fixed;
   color: var(--ink);
-  font-family: "Architects Daughter", cursive;
+  font-family: "Nunito", system-ui, sans-serif;
 }
 
 /* ---------- main card ---------- */
@@ -434,10 +446,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .edit-row .btn:last-child:hover { background: var(--yellow-soft); }
 
 /* ---------- theme toggle ---------- */
-.head-right { display: flex; align-items: center; gap: 10px; }
+.head-right { display: flex; align-items: center; gap: 8px; }
 .theme-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   height: 36px;
+  padding: 0;
   font-size: 18px;
   line-height: 1;
   color: var(--ink);
@@ -445,9 +461,72 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   border: 2px solid var(--line);
   border-radius: 50%;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
 }
 .theme-btn:hover { background: var(--yellow-soft); }
+
+/* ---------- display font for titles ---------- */
+.brand,
+.greeting,
+.tasks-count,
+.timer-time,
+.reminder-title,
+.box-title,
+.streak {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.brand { letter-spacing: 1px; }
+
+/* ---------- verity animations ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes app-in {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes view-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes task-in {
+    from { opacity: 0; transform: translateX(-14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes task-out {
+    to { opacity: 0; transform: translateX(24px) scale(0.96); }
+  }
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes check-pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+  @keyframes icon-bounce {
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-6px); }
+  }
+
+  .app { animation: app-in 0.5s ease-out; }
+  .view { animation: view-in 0.3s ease-out; }
+  .task-item { animation: task-in 0.3s ease-out; }
+  .task-item.leaving { animation: task-out 0.25s ease-in forwards; }
+  .msg { animation: msg-in 0.25s ease-out; }
+  .checkbox.checked { animation: check-pop 0.3s ease-out; }
+  .nav button[aria-current="page"] span:first-child { animation: icon-bounce 0.45s ease-out; }
+  .app [role="alert"] { animation: msg-in 0.3s ease-out; }
+
+  .progress-fill { transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  .btn,
+  .chips button,
+  .chip-btn,
+  .nav button,
+  .theme-btn { transition: transform 0.15s, background 0.2s; }
+  .btn:hover:not(:disabled),
+  .chips button:hover,
+  .chip-btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+  .theme-btn:hover { transform: rotate(20deg); }
+}

@@ -1,20 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Tasks, { Row, dateKey, normalizeTask, sortTasks, toggleDone, type Task } from "./Tasks";
+import Celebration from "./Celebration";
+import { LangButton, LangProvider, QUOTES, localeOf, useLang } from "./lang";
+import Notifications from "./Notifications";
 import Reminders from "./Reminders";
+import Tasks, { Row, dateKey, normalizeTask, sortTasks, toggleDone, type Task } from "./Tasks";
 import Timer from "./Timer";
-import WeekChart from "./WeekChart";
 import Verity from "./Verity";
+import WeekChart from "./WeekChart";
 
 type Tab = "home" | "tasks" | "ai";
 
-const QUOTES = [
-  "The secret of getting ahead is getting started.",
-  "Small steps still move you forward.",
-  "Do it for just 10 minutes. That's all.",
-  "Done is better than perfect.",
-];
 const FACES = ["😵", "😲", "🤯", "😎", "🤪", "😜", "🙃"];
 
 // the day after a "YYYY-MM-DD" date
@@ -38,14 +35,14 @@ function calcStreak(days: string[], today: string): number {
   return n;
 }
 
-export default function Home() {
+function App() {
+  const { t, lang } = useLang();
   const [tab, setTab] = useState<Tab>("home");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [doneDays, setDoneDays] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [today, setToday] = useState("");
-  const [dateString, setDateString] = useState("");
-  const [quote, setQuote] = useState(QUOTES[0]);
+  const [quoteIndex, setQuoteIndex] = useState(0);
   const [face, setFace] = useState("😊");
   const [spinning, setSpinning] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -75,10 +72,8 @@ export default function Home() {
 
   // run once: set the date, pick a quote, load saved data
   useEffect(() => {
-    const now = new Date();
-    setToday(dateKey(now));
-    setDateString(now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
-    setQuote(QUOTES[Math.floor(Math.random() * QUOTES.length)]);
+    setToday(dateKey(new Date()));
+    setQuoteIndex(Math.floor(Math.random() * QUOTES.en.length));
     try {
       const saved = localStorage.getItem("verity-tasks");
       if (saved) setTasks((JSON.parse(saved) as Partial<Task>[]).map(normalizeTask));
@@ -107,13 +102,13 @@ export default function Home() {
   useEffect(() => {
     if (!loaded) return;
     const fresh = tasks
-      .map((t) => t.completedOn)
+      .map((x) => x.completedOn)
       .filter((d): d is string => !!d && !doneDays.includes(d));
     if (fresh.length) setDoneDays((prev) => Array.from(new Set([...prev, ...fresh])));
   }, [tasks, loaded, doneDays]);
 
   function toggleTask(id: number) {
-    setTasks((prev) => prev.map((t) => (t.id === id ? toggleDone(t) : t)));
+    setTasks((prev) => prev.map((x) => (x.id === id ? toggleDone(x) : x)));
   }
 
   function gimmick() {
@@ -133,31 +128,42 @@ export default function Home() {
 
   // numbers for the Home screen
   const tomorrow = today ? nextDay(today) : "";
+  const dateString = today
+    ? new Date(today + "T00:00:00").toLocaleDateString(localeOf(lang), {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    : "";
 
-  const done = tasks.filter((t) => t.completed).length;
+  const done = tasks.filter((x) => x.completed).length;
   const percentage = tasks.length ? (done / tasks.length) * 100 : 0;
   const streak = calcStreak(doneDays, today);
-  const nextTask = sortTasks(tasks).find((t) => !t.completed) ?? null;
-  const dueTomorrow = tasks.filter((t) => !t.completed && t.dueDate === tomorrow);
+  const nextTask = sortTasks(tasks).find((x) => !x.completed) ?? null;
+  const dueTomorrow = tasks.filter((x) => !x.completed && x.dueDate === tomorrow);
   const todayWork = sortTasks(
-    tasks.filter((t) => t.dueDate === today || (t.dueDate !== null && t.dueDate < today && !t.completed))
+    tasks.filter((x) => x.dueDate === today || (x.dueDate !== null && x.dueDate < today && !x.completed))
   );
 
   return (
     <div className="app">
+      <Celebration tasks={tasks} ready={loaded} />
+
       <div className="app-head">
         <div>
           <h1 className="brand">
             VERITY<sup>TM</sup>
           </h1>
-          <div className="tagline">your personal helper friend</div>
+          <div className="tagline">{t("tagline")}</div>
         </div>
         <div className="head-right">
+          <LangButton />
+          <Notifications tasks={tasks} today={today} ready={loaded} />
           <button
             type="button"
             className="theme-btn"
             onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={theme === "dark" ? t("toLight") : t("toDark")}
           >
             {theme === "dark" ? "☀️" : "🌙"}
           </button>
@@ -169,30 +175,31 @@ export default function Home() {
 
       {/* ---------- HOME ---------- */}
       <section className="view" hidden={tab !== "home"}>
-        <div className="date">{dateString || "Loading date..."}</div>
+        <div className="date">{dateString || t("loadingDate")}</div>
         <div>
-          <div className="greeting">HI NOT LAZY!</div>
+          <div className="greeting">{t("greeting")}</div>
         </div>
-        <div className="subtext">Ready to start ur tasks?</div>
-        <div className="motivation">"{quote}"</div>
+        <div className="subtext">{t("subtext")}</div>
+        <div className="motivation">&quot;{QUOTES[lang][quoteIndex]}&quot;</div>
 
         <Reminders tasks={tasks} today={today} onOpen={() => setTab("tasks")} />
 
         <div className="streak">
-          🔥 {streak} day streak
-          <span>{streak === 0 ? " – finish a task today to start one!" : ""}</span>
+          {t("streak", { n: streak })}
+          <span>{streak === 0 ? t("streakHint") : ""}</span>
         </div>
 
         <div className="reminder">
-          <div className="reminder-title">REMINDER (*/ω＼*)</div>
+          <div className="reminder-title">{t("reminderTitle")}</div>
           <div className="reminder-body">
             {dueTomorrow.length === 0 ? (
-              <span>Nothing due tomorrow! (¬‿¬)</span>
+              <span>{t("nothingTomorrow")}</span>
             ) : (
               <>
                 <span>
-                  Hey! you have {dueTomorrow.length === 1 ? "a task" : `${dueTomorrow.length} tasks`}{" "}
-                  due tomorrow
+                  {dueTomorrow.length === 1
+                    ? t("tomorrowOne")
+                    : t("tomorrowMany", { n: dueTomorrow.length })}
                 </span>
                 <span className="arrow">➔</span>
                 <span className="pill">{dueTomorrow[0].text}</span>
@@ -202,12 +209,12 @@ export default function Home() {
         </div>
 
         <div className="work-box">
-          <div className="box-title">Today's work:╰(*°▽°*)╯</div>
+          <div className="box-title">{t("todayWork")}</div>
           <ul className="task-list">
             {todayWork.length === 0 ? (
-              <li className="empty-msg">Nothing due today!</li>
+              <li className="empty-msg">{t("nothingToday")}</li>
             ) : (
-              todayWork.map((t) => <Row key={t.id} task={t} onToggle={() => toggleTask(t.id)} />)
+              todayWork.map((x) => <Row key={x.id} task={x} onToggle={() => toggleTask(x.id)} />)
             )}
           </ul>
         </div>
@@ -218,7 +225,7 @@ export default function Home() {
 
         <div className="stats-row">
           <div>
-            <span className="tasks-label">Tasks Completed</span>
+            <span className="tasks-label">{t("tasksCompleted")}</span>
             <span className="tasks-count">
               {done} / {tasks.length}
             </span>
@@ -230,7 +237,7 @@ export default function Home() {
         </div>
 
         <button type="button" className="btn" onClick={() => setTab("tasks")}>
-          + Add Task
+          {t("addTaskBtn")}
         </button>
       </section>
 
@@ -248,17 +255,25 @@ export default function Home() {
       <nav className="nav">
         <button type="button" onClick={() => setTab("home")} aria-current={tab === "home" ? "page" : undefined}>
           <span>🏠</span>
-          <span>Home</span>
+          <span>{t("navHome")}</span>
         </button>
         <button type="button" onClick={() => setTab("tasks")} aria-current={tab === "tasks" ? "page" : undefined}>
           <span>✅</span>
-          <span>Task</span>
+          <span>{t("navTask")}</span>
         </button>
         <button type="button" onClick={() => setTab("ai")} aria-current={tab === "ai" ? "page" : undefined}>
           <span>💬</span>
-          <span>AI Friend</span>
+          <span>{t("navAi")}</span>
         </button>
       </nav>
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <LangProvider>
+      <App />
+    </LangProvider>
   );
 }

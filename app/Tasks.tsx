@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { localeOf, useLang, type Key } from "./lang";
 
 export type Priority = "high" | "medium" | "low";
 
@@ -10,18 +11,13 @@ export type Task = {
   dueDate: string | null; // "YYYY-MM-DD"
   completed: boolean;
   priority: Priority;
-  category: string;
+  category: string; // saved in English: School, Home, Personal, Other
   completedOn: string | null; // day it was finished, used for the streak
 };
 
 export const CATEGORIES = ["School", "Home", "Personal", "Other"];
 
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
-const PRIORITY_LABEL: Record<Priority, string> = {
-  high: "🔴 High",
-  medium: "🟡 Medium",
-  low: "🔵 Low",
-};
 
 export function dateKey(d: Date) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -63,12 +59,15 @@ export function Row({
   onToggle,
   onDelete,
   onSave,
+  leaving,
 }: {
   task: Task;
   onToggle: () => void;
   onDelete?: () => void;
   onSave?: (changes: Partial<Task>) => void;
+  leaving?: boolean;
 }) {
+  const { t, lang, catLabel } = useLang();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(task.text);
   const [date, setDate] = useState(task.dueDate ?? "");
@@ -86,7 +85,7 @@ export function Row({
   function save() {
     const value = text.trim();
     if (!value) {
-      alert("The task name can't be empty!");
+      alert(t("nameEmpty"));
       return;
     }
     onSave?.({ text: value, dueDate: date || null, priority, category });
@@ -105,39 +104,43 @@ export function Row({
               if (e.key === "Enter") save();
               if (e.key === "Escape") setEditing(false);
             }}
-            aria-label="Task name"
+            aria-label={t("taskNameLabel")}
             autoFocus
           />
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            aria-label="Due date"
+            aria-label={t("dueDateLabel")}
           />
           <div className="edit-row">
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as Priority)}
-              aria-label="Priority"
+              aria-label={t("priorityLabel")}
             >
-              <option value="high">🔴 High</option>
-              <option value="medium">🟡 Medium</option>
-              <option value="low">🔵 Low</option>
+              <option value="high">{t("priority_high")}</option>
+              <option value="medium">{t("priority_medium")}</option>
+              <option value="low">{t("priority_low")}</option>
             </select>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label={t("categoryLabel")}
+            >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {catLabel(c)}
                 </option>
               ))}
             </select>
           </div>
           <div className="edit-row">
             <button type="button" className="btn" onClick={save}>
-              Save
+              {t("save")}
             </button>
             <button type="button" className="btn" onClick={() => setEditing(false)}>
-              Cancel
+              {t("cancel")}
             </button>
           </div>
         </div>
@@ -146,32 +149,40 @@ export function Row({
   }
 
   return (
-    <li className={"task-item" + (task.completed ? " completed" : "")}>
+    <li className={"task-item" + (task.completed ? " completed" : "") + (leaving ? " leaving" : "")}>
       <button
         type="button"
         className={"checkbox" + (task.completed ? " checked" : "")}
         onClick={onToggle}
-        aria-label={task.completed ? "Mark as not done" : "Mark as done"}
+        aria-label={task.completed ? t("markUndone") : t("markDone")}
       />
       <div className="task-content">
         <span className="task-text">{task.text}</span>
         {task.dueDate && (
           <span className="task-date">
-            due {new Date(task.dueDate + "T00:00:00").toLocaleDateString()}
+            {t("due", {
+              date: new Date(task.dueDate + "T00:00:00").toLocaleDateString(localeOf(lang)),
+            })}
           </span>
         )}
         <div className="badges">
-          <span className={"badge " + task.priority}>{PRIORITY_LABEL[task.priority]}</span>
-          <span className="badge">{task.category}</span>
+          <span className={"badge " + task.priority}>{t(`priority_${task.priority}` as Key)}</span>
+          <span className="badge">{catLabel(task.category)}</span>
         </div>
       </div>
       {onSave && (
-        <button type="button" className="edit-btn" onClick={startEdit} title="Edit task" aria-label="Edit task">
+        <button
+          type="button"
+          className="edit-btn"
+          onClick={startEdit}
+          title={t("editTask")}
+          aria-label={t("editTask")}
+        >
           ✏️
         </button>
       )}
       {onDelete && (
-        <button type="button" className="delete-btn" onClick={onDelete} title="Delete task">
+        <button type="button" className="delete-btn" onClick={onDelete} title={t("deleteTask")}>
           ✕
         </button>
       )}
@@ -185,16 +196,18 @@ type Props = {
 };
 
 export default function Tasks({ tasks, setTasks }: Props) {
+  const { t, catLabel } = useLang();
   const [text, setText] = useState("");
   const [date, setDate] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [filter, setFilter] = useState("All");
+  const [removingId, setRemovingId] = useState<number | null>(null);
 
   function addTask() {
     const value = text.trim();
     if (!value) {
-      alert("Please enter a task!");
+      alert(t("enterTask"));
       return;
     }
     setTasks((prev) => [
@@ -214,39 +227,43 @@ export default function Tasks({ tasks, setTasks }: Props) {
   }
 
   function toggleTask(id: number) {
-    setTasks((prev) => prev.map((t) => (t.id === id ? toggleDone(t) : t)));
+    setTasks((prev) => prev.map((x) => (x.id === id ? toggleDone(x) : x)));
   }
 
   function editTask(id: number, changes: Partial<Task>) {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...changes } : t)));
+    setTasks((prev) => prev.map((x) => (x.id === id ? { ...x, ...changes } : x)));
   }
 
   function deleteTask(task: Task) {
-    if (confirm(`Are you sure you want to delete "${task.text}"?`)) {
-      setTasks((prev) => prev.filter((t) => t.id !== task.id));
+    if (confirm(t("confirmDelete", { name: task.text }))) {
+      setRemovingId(task.id); // play the slide-out animation first
+      setTimeout(() => {
+        setTasks((prev) => prev.filter((x) => x.id !== task.id));
+        setRemovingId(null);
+      }, 250);
     }
   }
 
-  const shown = sortTasks(tasks).filter((t) => filter === "All" || t.category === filter);
+  const shown = sortTasks(tasks).filter((x) => filter === "All" || x.category === filter);
 
   return (
     <>
       <div className="input-area">
         <input
           type="text"
-          placeholder="New task..."
+          placeholder={t("taskNamePlaceholder")}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addTask()}
-          aria-label="New task"
+          aria-label={t("taskNamePlaceholder")}
         />
         <input
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          aria-label="Due date"
+          aria-label={t("dueDateLabel")}
         />
-        <button type="button" className="btn add-btn" onClick={addTask} aria-label="Add task">
+        <button type="button" className="btn add-btn" onClick={addTask} aria-label={t("addTaskLabel")}>
           +
         </button>
       </div>
@@ -255,16 +272,20 @@ export default function Tasks({ tasks, setTasks }: Props) {
         <select
           value={priority}
           onChange={(e) => setPriority(e.target.value as Priority)}
-          aria-label="Priority"
+          aria-label={t("priorityLabel")}
         >
-          <option value="high">🔴 High priority</option>
-          <option value="medium">🟡 Medium priority</option>
-          <option value="low">🔵 Low priority</option>
+          <option value="high">{t("prioOpt_high")}</option>
+          <option value="medium">{t("prioOpt_medium")}</option>
+          <option value="low">{t("prioOpt_low")}</option>
         </select>
-        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          aria-label={t("categoryLabel")}
+        >
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {catLabel(c)}
             </option>
           ))}
         </select>
@@ -273,20 +294,18 @@ export default function Tasks({ tasks, setTasks }: Props) {
       <div className="chips">
         {["All", ...CATEGORIES].map((c) => (
           <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>
-            {c}
+            {c === "All" ? t("filterAll") : catLabel(c)}
           </button>
         ))}
       </div>
 
       <div className="box grow">
         <div className="box-title">
-          <span>All tasks ༼ つ ◕_◕ ༽つ</span>
+          <span>{t("allTasks")}</span>
         </div>
         <ul className="task-list">
           {shown.length === 0 ? (
-            <li className="empty-msg">
-              {tasks.length === 0 ? "No tasks yet. Add one above!" : "No tasks in this category."}
-            </li>
+            <li className="empty-msg">{tasks.length === 0 ? t("noTasks") : t("noTasksCat")}</li>
           ) : (
             shown.map((task) => (
               <Row
@@ -295,6 +314,7 @@ export default function Tasks({ tasks, setTasks }: Props) {
                 onToggle={() => toggleTask(task.id)}
                 onDelete={() => deleteTask(task)}
                 onSave={(changes) => editTask(task.id, changes)}
+                leaving={removingId === task.id}
               />
             ))
           )}
